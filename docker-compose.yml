@@ -11,6 +11,8 @@ services:
     environment:
       SCRANE_HOST: 0.0.0.0
       SCRANE_PORT: 8000
+      SCRANE_MAX_RASTER_SAMPLES: 50000000
+      SCRANE_MAX_RASTER_BANDS: 32
     ports:
       - "127.0.0.1:8000:8000"
     read_only: true

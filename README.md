@@ -1,26 +1,54 @@
 # SCRANE
 ### Satellite Change Recognition and Analysis Engine
 
-SCRANE compares two **already co-registered** Earth-observation rasters, calculates pixel-level spectral change, groups contiguous detections into regions, and exports reproducible evidence for review.
+SCRANE compares two **already co-registered** Earth-observation rasters, quantifies spectral change, groups detections into regions, and exports geospatial evidence. Version 1.1 adds robust scoring, a weighted metric ensemble, spectral-index deltas, optional area-of-interest (AOI) masking, empirical evidence ranking, and richer region diagnostics.
 
-Three entry points are included:
-- Python geospatial analysis engine for multi-band rasters.
-- FastAPI and browser workbench for local operator analysis.
-- C++17 grayscale PGM reference kernel.
+SCRANE is an analytical screening tool, not a trained semantic classifier or a substitute for expert interpretation. Differences can be caused by genuine land-cover change, misregistration, seasonality, illumination, atmospheric effects, cloud/shadow, sensor calibration or processing differences.
 
-> SCRANE detects statistical image differences. It does not identify the cause of a difference, establish legal land-use status, or replace expert review. Registration quality, seasonal variation, illumination, atmospheric effects, sensor differences, and acquisition conditions all affect interpretation.
+## Capabilities
 
-## Highlights
-- GeoTIFF, JP2, common image, NumPy NPY and NPZ input.
-- NoData/invalid-pixel handling and strict checks for dimensions, band count, CRS and affine transform.
-- Absolute per-pixel RMSE, relative difference, and cosine spectral-angle scores.
-- Otsu, quantile, or fixed threshold strategies.
-- 4- or 8-connected region grouping and minimum region size.
-- PNG change mask, score visualization and change overlay.
-- GeoTIFF mask with source georeferencing and internal validity mask when supported.
-- GeoJSON polygons when CRS and affine transform are available.
-- JSON metrics and component summaries; physical area only when projected CRS units support it.
-- CLI, local browser workbench, and bounded C++17 reference executable.
+### Advanced scoring methods
+
+| Method | Score | Best use / caveat |
+|---|---|---|
+| Absolute RMSE | Root-mean-square band difference | Direct change in source units; sensitive to radiometric offsets |
+| Relative | Mean absolute delta divided by absolute before + after | More scale-aware; unstable near zero signal is bounded by epsilon |
+| Cosine | Spectral angle in radians | Spectral-shape differences; low-magnitude vectors need careful interpretation |
+| Robust median/MAD | Per-band median-centred absolute z-like score | Highlights local outliers against the spatial majority; broad scene-wide changes may be attenuated |
+| Ensemble | Weighted sum of normalized absolute, relative and cosine scores | Combines complementary evidence; weights are explicit and reportable |
+| Index | Absolute change in a normalized two-band index | Targeted vegetation, water or built-up screening; band mapping must match the sensor |
+
+**Ensemble normalization:** each component is scaled by its valid-pixel 99th percentile and clipped to [0, 1], then combined using three non-negative weights (absolute, relative, cosine). Default weights are 0.4, 0.3, 0.3.
+
+**Evidence percentile:** each valid pixel receives an empirical rank from 0 to 100 based on its change score. It is a rank within this scene pair, **not a probability, calibrated confidence, or confidence interval**.
+
+### Spectral-index formulas and band mapping
+
+Index mode uses an ordered, one-based pair: **numerator band, denominator band**.
+
+| Index | Formula | Typical band roles |
+|---|---|---|
+| NDVI | (NIR - Red) / (NIR + Red) | NIR, Red |
+| NDWI | (Green - NIR) / (Green + NIR) | Green, NIR |
+| MNDWI | (Green - SWIR) / (Green + SWIR) | Green, SWIR |
+| NDBI | (SWIR - NIR) / (SWIR + NIR) | SWIR, NIR |
+
+These are index formulas, not sensor presets. SCRANE cannot infer a band wavelength or sensor from a band number. Confirm the required band mapping and reflectance scaling for your sensor/product. Near-zero denominators are assigned index value zero.
+
+### Spatial controls and evidence
+
+- Optional one-band AOI mask; non-zero pixels are included.
+- The AOI mask must match the scene dimensions, CRS and affine transform exactly.
+- Scene NoData and AOI masks are combined before threshold selection.
+- Region diagnostics include area, centroid, bounding box, boundary-pixel count, mean score, 95th-percentile score, maximum score and mean empirical evidence percentile.
+- Output includes change mask, source overlay, score map, evidence-rank map, JSON report, and georeferenced GeoTIFF/GeoJSON when metadata permits.
+- Physical area is calculated only for projected CRSs with known linear units.
+
+## Input formats and alignment contract
+
+Python engine inputs: GeoTIFF, JP2, other Rasterio-supported rasters, PNG, JPEG, BMP, NPY and NPZ. NPY arrays must be 2D or bands-first 3D. NPZ uses the data array when present, otherwise the first array.
+
+Before/after scenes and optional AOI mask must have matching spatial grids. Scene pairs must also have the same band count. SCRANE intentionally rejects dimension, CRS or transform mismatches and never silently warps images. Co-register, harmonize and mask inputs in a validated upstream workflow before comparing them.
 
 ## Quick start
 
@@ -41,19 +69,35 @@ python -m pip install -e ".[dev]"
 
 On Linux, Rasterio may need GDAL system libraries if a compatible wheel is unavailable.
 
-### Generate deterministic demo rasters
+### Generate deterministic demo scenes
 
 ~~~bash
 python scripts/generate_demo.py --output demo
 ~~~
 
-### Run the analysis CLI
+### Run a standard change analysis
 
 ~~~bash
 scrane analyze demo/before.tif demo/after.tif --output outputs/demo --threshold-mode otsu --min-area 8 --json
 ~~~
 
-The output directory contains change_mask.png, change_score.png, change_overlay.png, report.json and, when geospatial metadata is supported, change_mask.tif and change_regions.geojson.
+### Run robust change detection within an AOI
+
+~~~bash
+scrane analyze demo/before.tif demo/after.tif --method robust --aoi-mask demo/aoi.tif --threshold-mode quantile --quantile 0.995 --min-area 12 --output outputs/robust
+~~~
+
+### Run a sensor-mapped index difference
+
+~~~bash
+scrane analyze demo/before.tif demo/after.tif --method index --spectral-index ndvi --index-bands 4,3 --threshold-mode fixed --threshold 0.12 --output outputs/ndvi-change
+~~~
+
+### Run the weighted ensemble
+
+~~~bash
+scrane analyze demo/before.tif demo/after.tif --method ensemble --ensemble-weights 0.5 0.3 0.2 --threshold-mode otsu --output outputs/ensemble
+~~~
 
 ### Start the browser workbench
 
@@ -61,67 +105,69 @@ The output directory contains change_mask.png, change_score.png, change_overlay.
 scrane-server
 ~~~
 
-Open http://127.0.0.1:8000. Interactive API documentation is at /docs; health is at /api/health.
+Open http://127.0.0.1:8000. API documentation is at /docs; operational health is at /api/health.
 
-## Analysis configuration
+## CLI options
 
 | Option | Values | Default | Meaning |
 |---|---|---:|---|
-| --method | absolute, relative, cosine | absolute | Pixel spectral change score |
+| --method | absolute, relative, cosine, robust, ensemble, index | absolute | Change-score strategy |
+| --spectral-index | ndvi, ndwi, mndwi, ndbi | unset | Formula for index mode |
+| --index-bands | numerator,denominator | unset | Ordered one-based band pair |
+| --ensemble-weights | three numbers | 0.4 0.3 0.3 | Absolute, relative, cosine weights |
+| --aoi-mask | raster path | unset | Optional one-band AOI raster |
 | --threshold-mode | otsu, quantile, fixed | otsu | Score cutoff strategy |
 | --threshold | finite number >= 0 | unset | Required for fixed threshold |
 | --quantile | strictly between 0 and 1 | 0.98 | Quantile cutoff |
 | --min-area | integer >= 1 | 4 | Minimum connected region size in pixels |
 | --connectivity | 4, 8 | 8 | Neighborhood connectivity |
-| --bands | one-based comma-separated numbers | all | Example: 1,2,3 |
+| --bands | comma-separated one-based numbers | all | Selected bands for non-index metrics |
+| --output | directory | outputs/run | Output package directory |
 
-Absolute is the root-mean-square difference across selected bands in source units. Relative is the mean absolute difference divided by the sum of absolute before/after values. Cosine is the spectral angle in radians.
+A pixel is initially marked changed when its score is strictly greater than the effective threshold. Connected regions smaller than --min-area are removed after thresholding.
 
-For fixed thresholding, set threshold-mode to fixed and provide threshold. For quantile cutoff use threshold-mode quantile. A changed pixel must have a score strictly greater than the effective threshold.
+## Output package
 
-### Input alignment contract
+- change_mask.png: binary changed-pixel mask.
+- change_score.png: relative score-intensity visualization.
+- change_overlay.png: detected pixels highlighted on the reference scene preview.
+- change_evidence.png: empirical change-score percentile ranks (not probabilities).
+- report.json: engine version, inputs, config, counts, area, threshold, and region diagnostics.
+- change_mask.tif: georeferenced change mask with an internal validity mask, when source metadata supports it.
+- change_regions.geojson: polygonized changes in the source CRS, when georeferencing is available.
 
-Before and after rasters must have identical band count, row count, column count, CRS presence/value, and affine transform. SCRANE intentionally fails rather than silently warping data. Co-register and resample outside SCRANE with an appropriate geospatial workflow, then verify the output grid.
+## Configuration and resource limits
 
-For NPY input, use a 2D array or a bands-first 3D array shaped (bands, rows, columns). NPZ uses the data array when present, otherwise the first array in the archive.
-
-## Output report
-
-report.json records input filenames, configuration, valid/changed/unchanged pixels, changed percentage, effective threshold, connected-region count, pixel area, centroid and pixel bounding box. Physical area fields are only included for projected CRSs with known linear units. Centroids and bounding boxes use pixel coordinates. GeoJSON geometry uses the source raster CRS.
-
-## Configuration
-
-Copy .env.example to .env when using Docker Compose.
+Copy .env.example to .env for Docker Compose.
 
 | Variable | Default | Meaning |
-|---|---|---|
-| SCRANE_HOST | 127.0.0.1 | Server bind address; Compose sets 0.0.0.0 inside the container |
+|---|---:|---|
+| SCRANE_HOST | 127.0.0.1 | Server bind address; Compose sets 0.0.0.0 inside container |
 | SCRANE_PORT | 8000 | HTTP port |
 | SCRANE_LOG_LEVEL | info | Uvicorn log level |
-| SCRANE_MAX_UPLOAD_MB | 100 | Maximum size of each uploaded file |
-| SCRANE_MAX_RASTER_PIXELS | 25000000 | Maximum rows × columns per input |
+| SCRANE_MAX_UPLOAD_MB | 100 | Per-file upload byte limit |
+| SCRANE_MAX_RASTER_PIXELS | 25000000 | Maximum rows × columns per raster |
+| SCRANE_MAX_RASTER_SAMPLES | 50000000 | Maximum bands × rows × columns per raster |
+| SCRANE_MAX_RASTER_BANDS | 32 | Maximum bands per raster |
 
-Upload-byte and raster-pixel limits are independent. Reduce both for constrained environments. Uploaded files are held in a temporary directory and removed after each request.
+Upload size, pixel count, sample count and band count are independent limits. Lower them for constrained environments. Uploaded files are written to a temporary directory and removed after each request.
 
 ## Architecture
 
 ~~~text
 src/scrane/
-  config.py          validated analysis configuration
-  raster_io.py       raster loading, NoData and alignment checks
-  detection.py       spectral scores, thresholds and connected components
-  reporting.py       metrics, region summaries and GeoJSON
-  visualization.py   PNG masks, overlays and score maps
-  pipeline.py        end-to-end orchestration
+  config.py          validated method/threshold/index configuration
+  raster_io.py       loading, NoData, resource and grid validation
+  detection.py       six scoring methods, thresholds and evidence ranks
+  reporting.py       region diagnostics, JSON and GeoJSON
+  visualization.py   masks, overlays, score/evidence maps
+  pipeline.py        AOI-aware end-to-end orchestration
   cli.py             scrane command
-  api.py             FastAPI endpoints
+  api.py             FastAPI endpoints and upload controls
   server.py          local server launcher
-  web/               responsive browser workbench
-cpp/
-  include/           native public header
-  src/               C++17 reference kernel
-  tests/             native tests
-tests/               Python tests
+  web/               responsive advanced workbench
+cpp/                 C++17 PGM reference kernel and tests
+tests/               Python unit and integration tests
 scripts/             reproducible demo generator
 ~~~
 
@@ -138,20 +184,20 @@ ctest --test-dir build --output-on-failure
 node --check src/scrane/web/app.js
 ~~~
 
-GitHub Actions runs Python tests on Python 3.10–3.13 and builds/tests the C++17 target on Ubuntu. Ruff runs on Python 3.12.
+GitHub Actions tests Python 3.10–3.13 and builds/tests the C++17 target on Ubuntu.
 
 ## Native PGM reference executable
 
-The separate C++17 reference kernel accepts ASCII P2 and binary P5 grayscale PGM files, including 16-bit P5 samples. It compares absolute per-pixel intensity differences and writes a binary P5 mask.
+The separate C++17 reference kernel accepts ASCII P2 and binary P5 grayscale PGM, including 16-bit P5 samples. It uses absolute per-pixel intensity difference and writes a binary P5 mask.
 
 ~~~bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
-./build/scrane-native demo-before.pgm demo-after.pgm change-mask.pgm 12
+./build/scrane-native before.pgm after.pgm change-mask.pgm 12
 ctest --test-dir build --output-on-failure
 ~~~
 
-The optional threshold is an integer from zero through the image maximum value. The native input limit is 25 million pixels per image. This compact kernel is intentionally not a replacement for the Python multi-band geospatial engine.
+Threshold is an integer from zero through the image maximum. Native input is limited to 25 million pixels per image. This kernel is not a replacement for the Python multi-band geospatial engine.
 
 ## Docker deployment
 
@@ -165,22 +211,17 @@ docker compose logs -f scrane
 docker compose down
 ~~~
 
-Open http://127.0.0.1:8000. The Compose service binds to loopback, drops Linux capabilities, uses a read-only root filesystem, enables no-new-privileges, and runs as a non-root user. For remote deployment, place it behind an authenticated TLS reverse proxy, restrict network ingress, apply resource limits, and establish monitoring before use. Do not expose the unauthenticated workbench directly to the public internet.
+Open http://127.0.0.1:8000. Compose binds to loopback, drops Linux capabilities, uses a read-only root filesystem, enables no-new-privileges, and runs as a non-root user. For remote use, place it behind an authenticated TLS reverse proxy, restrict network ingress, apply resource limits and monitoring, and do not expose the unauthenticated local workbench directly to the public internet.
 
-## Troubleshooting
+## Interpretation and limitations
 
-- **CRS, transform or dimension mismatch:** co-register inputs explicitly; inspect their grids and metadata first.
-- **No valid pixels:** inspect NoData masks and valid overlap in both scenes.
-- **No detections:** inspect the score map, method and threshold; a high cutoff can legitimately produce an empty mask.
-- **Unexpectedly large detections:** check registration, seasonal effects, cloud/shadow masking, calibration and acquisition conditions.
-- **GeoTIFF/GeoJSON not emitted:** exports require geospatial CRS and affine-transform metadata.
-- **Area not reported:** physical area is omitted for geographic or unknown units.
-- **Upload rejected:** check extension, per-file upload limit and raster-pixel limit.
-- **Rasterio/GDAL errors:** use a compatible Python wheel or install matching GDAL runtime libraries.
-
-## Scope and limitations
-
-The Python pipeline is a general-purpose spectral baseline, not a trained semantic segmentation model. It does not perform orthorectification, cloud masking, atmospheric correction, image registration, sensor harmonization, terrain correction, time-series analysis or causal classification. Those steps belong in a validated upstream workflow where relevant. The native C++ target is a compact single-band PGM kernel, not a second implementation of the geospatial pipeline.
+- Robust median/MAD assumes most valid pixels form a background distribution; broad uniform changes may be suppressed.
+- Ensemble components are normalized within the current scene pair, so scores are relative to that pair and weights are not calibrated model probabilities.
+- Empirical evidence percentiles are ranks, not probabilities.
+- Index band roles are not sensor-autodetected. Wrong band mapping can produce scientifically misleading output.
+- No algorithm removes the need for co-registration, cloud/shadow screening, radiometric harmonization, seasonal context or expert review.
+- The engine does not perform orthorectification, atmospheric correction, image registration, cloud classification, time-series modelling or causal change classification.
+- Native PGM support is a limited single-band reference kernel.
 
 ## License
 
