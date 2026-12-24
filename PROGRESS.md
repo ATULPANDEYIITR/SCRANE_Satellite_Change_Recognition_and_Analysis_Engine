@@ -11,15 +11,16 @@ Updated: 2026-12-24
 - Added a C++17 grayscale PGM reference kernel with ASCII P2 and binary P5 input, including 16-bit P5 samples, plus CTest coverage.
 - Added packaging metadata, runtime/development dependencies, tests, CI, Docker/Compose, demo generator, environment template, README, changelog, and this operating log.
 - Corrected the region-centroid aggregation function after inspecting the exact GitHub-published source.
-- Local verification repeated on 2026-12-24: 43 Python tests passed; 88.06% coverage; Python compilation passed; Node JavaScript syntax check passed; CMake build passed; CTest 1/1 passed.
-- Published six fast-forward commits to main:
+- Local verification repeated on 2026-12-24: 48 Python tests passed; 90.22% coverage; Python compilation passed; Node JavaScript syntax check passed; CMake build passed; CTest 1/1 passed.
+- Published seven fast-forward commits to main:
   - 6baaf88 feat: implement geospatial raster change detection core
   - fff9fcb feat: add web workbench and native change kernel
   - 4a72934 fix: correct region centroid aggregation
   - 180c05d test: add CI, deployment and operator documentation
   - 6d6a860 docs: update engineering progress and verification status
   - ef6aef3 feat: support binary and 16-bit PGM inputs in native kernel
-- Final GitHub tree inspection returned 56 paths with no truncation. The latest GitHub Actions run was queued for the current main commit. Earlier queued runs were cancelled by the configured concurrency policy when a newer commit arrived.
+  - 7cef9b8 docs: document native PGM kernel and final progress
+- Final GitHub tree inspection returned 56 paths with no truncation. The latest GitHub Actions run was pending for the current main commit. Earlier runs were cancelled by the configured concurrency policy when a newer commit arrived.
 
 ## Constraints and blockers
 - This execution environment cannot resolve github.com for a conventional git clone or push. Repository changes were applied through the authenticated GitHub API with expected-head checks and no force updates.
