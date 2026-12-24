@@ -14,7 +14,7 @@ SCRANE compares aligned Earth-observation rasters, quantifies pixel-level change
 - [x] Expose advanced controls in CLI, API and browser workbench.
 - [x] Export change mask, score map, evidence map, overlay and structured report.
 - [x] Add/extend automated tests and update documentation.
-- [ ] Confirm the new hosted CI workflow is green.
+- [x] Confirm hosted CI across Python 3.10–3.13, C++17 and browser JavaScript.
 
 ## Prioritized next milestones
 1. Scientific validity: sensor-specific band presets with provenance, cloud/QA mask adapters and calibration metadata.
@@ -31,4 +31,5 @@ SCRANE compares aligned Earth-observation rasters, quantifies pixel-level change
 - Evidence percentiles are empirical score ranks, not calibrated probabilities.
 - Physical area is emitted only for projected CRSs with known linear units.
 - Demo rasters are synthetic and illustrative, not calibrated reflectance or operational imagery.
-- No paid service, license change, external imagery dependency or new hosting resource is introduced.
+- Docker execution, external deployment and tagging remain blocked by the current environment/tool access, not by project code.
+- No paid service, license change or external imagery dependency is introduced.

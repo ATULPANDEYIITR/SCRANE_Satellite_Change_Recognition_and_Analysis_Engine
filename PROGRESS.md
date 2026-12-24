@@ -2,27 +2,50 @@
 
 Updated: 2026-12-24
 
-## Version 1.1 advanced development
-- Published backend commit 9429add: six scoring modes (absolute RMSE, relative difference, cosine spectral angle, robust median/MAD, weighted ensemble and index change), strict one-based index band mapping, AOI processing, empirical evidence ranks, expanded region statistics, raster sample/band limits, API/CLI updates and extended tests.
-- Published frontend/demo commit 8510876: advanced method controls, index mapping, ensemble weights, optional AOI upload, four analytical previews, region diagnostics, four-band synthetic scenes with a matching AOI raster, demo-generation tests and a Node syntax-check CI job.
-- Updated the browser to disable irrelevant form controls and omit empty AOI uploads.
-- Added regression coverage for very large finite ensemble weights and one-pixel evidence ranking.
-- Version 1.1 source and test blobs were fetched back for content verification before commit creation.
-- Version 1.0 hosted GitHub Actions run 51502333102 completed successfully across Python 3.10–3.13 and native C++17.
+## Version 1.1 advanced development completed
+- Added six scoring methods: absolute RMSE, relative difference, cosine spectral angle, robust median/MAD, weighted ensemble and spectral-index change (NDVI, NDWI, MNDWI, NDBI).
+- Added explicit one-based numerator/denominator band mapping for spectral-index analysis.
+- Added optional one-band AOI masks with strict dimension, CRS and affine-transform validation.
+- Added empirical 0–100 score ranks and a dedicated evidence map. These are ranks, not probabilities.
+- Added per-region mean/P95/maximum score, mean evidence rank, boundary count, centroid, bounding box and physical area when supported.
+- Added maximum raster band and total-sample limits alongside pixel and upload limits.
+- Extended the CLI, FastAPI API, browser controls and four result previews.
+- Added safe handling for unselected AOI uploads and irrelevant disabled form fields.
+- Extended automated tests for robust scoring, ensemble normalization edge cases, spectral indices, AOI masking/alignment, evidence ranks, API handling, raster resource limits and the demo generator.
+- Updated the synthetic demo generator to create four illustrative bands and a matching AOI raster.
+- Added a browser JavaScript syntax job to GitHub Actions.
+- Published version 1.1.0 documentation, changelog, plan, resource-limit environment variables and Compose defaults.
 
-## Current verification and delivery
-- Version 1.1 changes are pushed to main in two fast-forward commits; final documentation/configuration update is being prepared.
-- The new version 1.1 hosted workflow result has not yet been observed; its test status is pending.
-- No live deployment: no approved deployment provider or production credential is configured.
-- No conventional clean clone: the execution environment cannot resolve GitHub for normal git network operations; GitHub API writes use expected-head fast-forward checks.
+## Published commits
+- 9429add: feat: add robust spectral scoring and AOI-aware evidence analysis
+- 8510876: feat: add advanced analysis workbench and reproducible AOI demo
+- 92d0890: docs: publish SCRANE v1.1 advanced workflow and limits
+- c3dea81: fix: remove duplicate AOI validator import in tests
 
-## Pending
-- Publish v1.1 README, changelog, plan, environment and Compose resource-limit defaults.
-- Confirm GitHub Actions across Python 3.10–3.13, C++17 and browser JavaScript.
-- Resolve hosted test/lint failures without reducing test strength.
-- Future work may address sensor presets, QA/cloud adapters, temporal analysis, accuracy assessment and chunked large-raster processing.
+## Final hosted verification
+- GitHub Actions run 51505100325 completed successfully on commit c3dea813018276f21934b33eccc5d3c72b6615d1.
+- All six jobs passed: Python 3.10, Python 3.11, Python 3.12, Python 3.13, native C++17 build/CTest and browser JavaScript syntax.
+- Python 3.12 Ruff lint: all checks passed.
+- Python 3.12 test suite: 60 passed, 90.72% coverage (required threshold: 80%).
+- Python 3.10, 3.11 and 3.13 test jobs also completed successfully.
+- The version 1.0 baseline workflow had also passed before the v1.1 work.
+
+## Remaining external constraints
+- No production deployment was performed because no approved hosting environment or production credential was configured.
+- Docker image/Compose execution was not performed because Docker is unavailable in the working environment.
+- No release or backup tag was created because the available connected GitHub actions did not expose tag creation. The backup branch remains available.
+- A separate local clean clone following only README instructions was not run. GitHub Actions did perform fresh hosted checkouts and completed package installation, build and tests.
+- The working environment cannot resolve GitHub for conventional local git clone/push commands; all branch updates used GitHub API trees/commits and expected-head fast-forward checks.
 
 ## Safety and scope
-- No secrets found in reviewed repository content.
-- No force-push, branch deletion, history rewrite, visibility or license change.
-- No paid resource or unapproved production deployment created.
+- Original repository state remains preserved in backup-before-agent at 4b03cb444246f1e32fd1af9ef08f2d6041190cb3.
+- No secrets were identified in reviewed repository files.
+- No force-push, branch deletion, history rewrite, visibility change or license change.
+- No paid resource or unapproved production resource was created.
+
+## Next advanced milestones
+1. Sensor-aware band presets, QA/cloud-mask adapters and radiometric metadata.
+2. Multi-date temporal baselines, trend and persistence analysis.
+3. Accuracy assessment with labeled masks and precision/recall/F1/IoU.
+4. Windowed/chunked processing for larger raster stacks.
+5. Authenticated remote deployment only after an approved environment is available.
