@@ -98,3 +98,20 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Advanced workbench controls */
+.aoi-field { margin-top: 16px; }
+.field small { color: #71869d; font-size: 9px; line-height: 1.5; }
+.field input[type="file"] { padding: 10px; min-height: 42px; cursor: pointer; }
+.upload-card:focus-within { border-color: var(--cyan); outline: 2px solid rgba(101,212,211,.28); outline-offset: 2px; }
+.method-note { margin-top: 16px; padding: 12px 14px; border-left: 2px solid var(--cyan); border-radius: 0 5px 5px 0; background: rgba(34,77,91,.16); color: #9db0c4; font-size: 10px; line-height: 1.6; }
+.preview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.preview-card img { min-height: 160px; }
+@media (max-width: 760px) {
+  .preview-grid { grid-template-columns: 1fr; }
+  .aoi-field { grid-column: span 2; }
+}
+@media (max-width: 420px) {
+  .aoi-field { grid-column: span 1; }
+}

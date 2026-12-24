@@ -106,7 +106,6 @@ def test_api_supports_ensemble_metric_and_validates_index_mapping():
 
 
 def test_api_runs_spectral_index_with_explicit_band_pair():
-    import io
     before = np.zeros((2, 12, 12), dtype=np.float32)
     before[0] = 0.8
     before[1] = 0.2

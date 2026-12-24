@@ -1,34 +1,65 @@
 "use strict";
+
 const form = document.querySelector("#analysis-form");
 const statusLine = document.querySelector("#status");
 const runButton = document.querySelector("#run-button");
 const results = document.querySelector("#results");
-const mode = document.querySelector("#threshold-mode");
+const thresholdMode = document.querySelector("#threshold-mode");
+const methodSelect = document.querySelector("#method-select");
 let latestReport = null;
 
+const descriptions = {
+  absolute: "Absolute RMSE measures per-pixel magnitude across selected bands in source units.",
+  relative: "Relative difference reduces dependence on absolute radiometric magnitude; interpret carefully around low signal values.",
+  cosine: "Spectral angle measures direction change between multi-band vectors and is expressed in radians.",
+  robust: "Median/MAD scoring standardizes band-wise differences against the spatial majority. Broad scene-wide changes can be attenuated.",
+  ensemble: "A weighted ensemble combines 99th-percentile-normalized absolute, relative and cosine metrics. Weights must be non-negative and sum to more than zero.",
+  index: "Index mode calculates the absolute difference of a normalized two-band index. Map band roles for your sensor and product before running."
+};
+
 function formatNumber(value, digits) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
   return Number(value).toLocaleString(undefined, { maximumFractionDigits: digits === undefined ? 2 : digits });
 }
 function setStatus(message, kind) {
   statusLine.textContent = message;
   statusLine.dataset.kind = kind || "";
 }
-function bindFile(inputId, labelId) {
+function bindFile(inputId, labelId, fallback) {
   const input = document.getElementById(inputId);
   input.addEventListener("change", function () {
     const file = input.files && input.files[0];
-    document.getElementById(labelId).textContent = file ? file.name : "Select a raster file";
+    document.getElementById(labelId).textContent = file ? file.name : fallback;
   });
 }
-bindFile("before-file", "before-name");
-bindFile("after-file", "after-name");
+bindFile("before-file", "before-name", "Select earlier image");
+bindFile("after-file", "after-name", "Select later image");
+bindFile("aoi-mask-file", "aoi-name", "No AOI mask selected. Scene NoData and AOI are combined.");
 
-mode.addEventListener("change", function () {
-  const fixed = mode.value === "fixed";
+function updateControls() {
+  const fixed = thresholdMode.value === "fixed";
+  const quantile = thresholdMode.value === "quantile";
   document.getElementById("threshold-wrap").classList.toggle("hidden", !fixed);
-  document.getElementById("quantile-wrap").classList.toggle("hidden", fixed || mode.value === "otsu");
+  document.getElementById("quantile-wrap").classList.toggle("hidden", !quantile);
   form.elements.threshold.required = fixed;
-});
+
+  const method = methodSelect.value;
+  const isIndex = method === "index";
+  const isEnsemble = method === "ensemble";
+  document.getElementById("index-wrap").classList.toggle("hidden", !isIndex);
+  document.getElementById("index-bands-wrap").classList.toggle("hidden", !isIndex);
+  document.getElementById("ensemble-wrap").classList.toggle("hidden", !isEnsemble);
+  form.elements.index_bands.required = isIndex;
+  form.elements.index_bands.disabled = !isIndex;
+  form.elements.spectral_index.disabled = !isIndex;
+  form.elements.selected_bands.disabled = isIndex;
+  document.getElementById("selected-bands-wrap").classList.toggle("hidden", isIndex);
+  form.elements.ensemble_weights.disabled = !isEnsemble;
+  document.getElementById("method-note").textContent = descriptions[method];
+}
+thresholdMode.addEventListener("change", updateControls);
+methodSelect.addEventListener("change", updateControls);
+updateControls();
 
 form.addEventListener("submit", async function (event) {
   event.preventDefault();
@@ -36,14 +67,17 @@ form.addEventListener("submit", async function (event) {
   runButton.disabled = true;
   runButton.querySelector("span").textContent = "ANALYZING...";
   results.classList.add("hidden");
-  setStatus("Validating scenes and calculating spectral change scores.");
+  setStatus("Validating scene grids, masks and advanced metric configuration.");
   try {
-    const response = await fetch("/api/analyze", { method: "POST", body: new FormData(form) });
+    const formData = new FormData(form);
+    const aoiInput = document.getElementById("aoi-mask-file");
+    if (!aoiInput.files || aoiInput.files.length === 0) formData.delete("aoi_mask_file");
+    const response = await fetch("/api/analyze", { method: "POST", body: formData });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.detail || "Analysis request failed.");
     latestReport = payload.report;
     renderResults(payload);
-    setStatus("Analysis complete. Evidence previews and report are ready.", "success");
+    setStatus("Analysis complete. Region diagnostics and evidence previews are ready.", "success");
   } catch (error) {
     setStatus(error.message || "Unable to complete analysis.", "error");
   } finally {
@@ -60,17 +94,25 @@ function renderResults(payload) {
   document.getElementById("metric-regions").textContent = formatNumber(metrics.region_count, 0);
   document.getElementById("metric-threshold").textContent = formatNumber(metrics.effective_threshold, 5);
   document.getElementById("metric-method").textContent = report.configuration.method + " / " + report.configuration.threshold_mode;
-  document.getElementById("overlay-image").src = payload.images.overlay;
-  document.getElementById("mask-image").src = payload.images.mask;
+  ["overlay", "mask", "score", "evidence"].forEach(function (key) {
+    const image = document.getElementById(key + "-image");
+    image.src = payload.images[key] || "";
+    image.alt = key + " output preview";
+  });
+
   const body = document.getElementById("regions-body");
   body.replaceChildren();
-  (report.regions || []).slice(0, 20).forEach(function (region) {
+  (report.regions || []).slice(0, 50).forEach(function (region) {
     const row = document.createElement("tr");
     const values = [
       "#" + region.id,
       formatNumber(region.area_pixels, 0),
       formatNumber(region.centroid_pixel.x, 1),
-      formatNumber(region.centroid_pixel.y, 1)
+      formatNumber(region.centroid_pixel.y, 1),
+      formatNumber(region.mean_score, 4),
+      formatNumber(region.p95_score, 4),
+      formatNumber(region.mean_evidence_percentile, 1),
+      formatNumber(region.boundary_pixels, 0)
     ];
     values.forEach(function (value) {
       const cell = document.createElement("td");
@@ -91,5 +133,5 @@ document.getElementById("download-report").addEventListener("click", function ()
   anchor.href = url;
   anchor.download = "scrane-change-report.json";
   anchor.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
 });
