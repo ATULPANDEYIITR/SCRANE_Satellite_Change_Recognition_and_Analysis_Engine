@@ -62,3 +62,19 @@ def save_score_map(score: np.ndarray, valid_mask: np.ndarray, path: Path) -> Non
 
 def save_mask(mask: np.ndarray, path: Path) -> None:
     Image.fromarray(mask.astype(np.uint8) * 255, mode="L").save(path)
+
+
+def save_evidence_map(percentile: np.ndarray, valid_mask: np.ndarray, path: Path) -> None:
+    """Save empirical change-score percentile ranks, explicitly not probabilities."""
+    normalized = np.clip(percentile / 100.0, 0.0, 1.0)
+    stops = np.asarray(
+        [[12, 30, 52], [24, 91, 133], [38, 166, 164], [244, 190, 76], [255, 91, 101]],
+        dtype=np.float32,
+    )
+    scaled = normalized * (len(stops) - 1)
+    lower = np.floor(scaled).astype(int)
+    upper = np.minimum(lower + 1, len(stops) - 1)
+    fraction = (scaled - lower)[..., None]
+    rgb = stops[lower] * (1.0 - fraction) + stops[upper] * fraction
+    rgb[~valid_mask] = 0
+    Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), mode="RGB").save(path)

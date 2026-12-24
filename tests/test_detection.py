@@ -94,3 +94,69 @@ def test_score_validation_and_selected_bands():
         calculate_change_score(a, b[:, :1], np.ones((2, 2), bool))
     with pytest.raises(ValueError):
         calculate_change_score(a, b, np.ones((3, 3), bool), "invalid")
+
+
+def test_robust_metric_suppresses_global_additive_offset_and_detects_local_outlier():
+    before = np.full((2, 12, 12), 10.0, dtype=np.float32)
+    after = before + 2.0
+    after[:, 4:8, 5:9] += 15.0
+    valid = np.ones((12, 12), dtype=bool)
+    score = calculate_change_score(before, after, valid, "robust")
+    assert np.all(score[0:3, 0:3] == 0)
+    assert np.all(score[4:8, 5:9] > 1000)
+
+
+def test_ensemble_metric_is_normalized_and_finite():
+    before = np.ones((3, 10, 10), dtype=np.float32)
+    after = before.copy()
+    after[:, 3:7, 3:7] += 4
+    score = calculate_change_score(before, after, np.ones((10, 10), bool), "ensemble")
+    assert np.isfinite(score).all()
+    assert float(score.min()) >= 0
+    assert float(score.max()) <= 1
+    assert score[4, 4] > score[0, 0]
+
+
+def test_spectral_index_mode_uses_ordered_one_based_band_pair():
+    before = np.zeros((2, 5, 5), dtype=np.float32)
+    before[0] = 0.8
+    before[1] = 0.2
+    after = before.copy()
+    after[0, 2:4, 2:4] = 0.4
+    after[1, 2:4, 2:4] = 0.4
+    config = DetectionConfig(
+        method="index", spectral_index="ndvi", index_bands=(1, 2),
+        threshold_mode="fixed", threshold=0.2, min_component_area=1,
+    )
+    result = detect_changes(before, after, np.ones((5, 5), bool), config)
+    assert result.mask.sum() == 4
+
+
+def test_evidence_percentile_is_empirical_rank_not_probability():
+    from scrane.detection import evidence_percentile
+    score = np.array([[0, 0, 1, 2]], dtype=np.float32)
+    ranks = evidence_percentile(score, np.ones((1, 4), bool))
+    assert np.allclose(ranks, [[16.666666, 16.666666, 66.666664, 100.0]])
+    assert np.all(evidence_percentile(np.ones((2, 2), np.float32), np.ones((2, 2), bool)) == 50)
+
+
+
+def test_evidence_percentile_handles_single_valid_pixel_as_neutral_rank():
+    from scrane.detection import evidence_percentile
+    score = np.array([[9.0, 0.0]], dtype=np.float32)
+    valid = np.array([[True, False]])
+    ranks = evidence_percentile(score, valid)
+    assert ranks[0, 0] == 50.0
+    assert ranks[0, 1] == 0.0
+
+
+def test_ensemble_handles_very_large_finite_weights_without_overflow():
+    before = np.ones((3, 8, 8), dtype=np.float32)
+    after = before.copy()
+    after[:, 2:6, 2:6] += 3
+    config = DetectionConfig(
+        method="ensemble", ensemble_weights=(1e308, 1e308, 1e308),
+        threshold_mode="quantile", quantile=0.8, min_component_area=1,
+    )
+    result = detect_changes(before, after, np.ones((8, 8), bool), config)
+    assert np.isfinite(result.score).all()

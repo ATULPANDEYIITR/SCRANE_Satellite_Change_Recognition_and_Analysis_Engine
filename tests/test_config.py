@@ -20,3 +20,15 @@ def test_invalid_config_is_rejected(values):
 def test_fixed_threshold_requires_a_value():
     with pytest.raises(ValueError, match="threshold is required"):
         DetectionConfig(threshold_mode="fixed")
+
+
+def test_advanced_methods_require_explicit_index_mapping():
+    with pytest.raises(ValueError, match="spectral_index"):
+        DetectionConfig(method="index")
+    with pytest.raises(ValueError, match="index_bands"):
+        DetectionConfig(method="index", spectral_index="ndvi")
+    with pytest.raises(ValueError, match="distinct"):
+        DetectionConfig(method="index", spectral_index="ndvi", index_bands=(2, 2))
+    with pytest.raises(ValueError, match="ensemble"):
+        DetectionConfig(method="ensemble", ensemble_weights=(0, 0, 0))
+

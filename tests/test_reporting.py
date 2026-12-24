@@ -33,3 +33,18 @@ def test_pixel_area_only_for_projected_crs():
     assert pixel_area_square_metres(CRS.from_epsg(32643), transform) == 100
     assert pixel_area_square_metres(CRS.from_epsg(4326), transform) is None
     assert pixel_area_square_metres(None, transform) is None
+
+
+def test_region_summary_includes_score_percentile_and_boundary_diagnostics():
+    labels = np.zeros((6, 6), dtype=np.int32)
+    labels[2:4, 2:4] = 1
+    score = np.zeros((6, 6), dtype=np.float32)
+    score[2:4, 2:4] = np.array([[1, 2], [3, 4]], dtype=np.float32)
+    evidence = np.zeros((6, 6), dtype=np.float32)
+    evidence[2:4, 2:4] = np.array([[10, 20], [30, 40]], dtype=np.float32)
+    region = summarize_regions(labels, score=score, evidence_percentile=evidence)[0]
+    assert region["mean_score"] == 2.5
+    assert np.isclose(region["p95_score"], 3.85)
+    assert region["max_score"] == 4.0
+    assert region["mean_evidence_percentile"] == 25.0
+    assert region["boundary_pixels"] == 4

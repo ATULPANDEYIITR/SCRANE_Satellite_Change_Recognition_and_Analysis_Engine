@@ -21,7 +21,11 @@ def _parser() -> argparse.ArgumentParser:
     analyze.add_argument("before", help="earlier/reference raster")
     analyze.add_argument("after", help="later/comparison raster")
     analyze.add_argument("--output", default="outputs/run", help="result directory (default: outputs/run)")
-    analyze.add_argument("--method", choices=("absolute", "relative", "cosine"), default="absolute")
+    analyze.add_argument("--method", choices=("absolute", "relative", "cosine", "robust", "ensemble", "index"), default="absolute")
+    analyze.add_argument("--spectral-index", choices=("ndvi", "ndwi", "mndwi", "ndbi"), default=None)
+    analyze.add_argument("--index-bands", default="", help="ordered one-based band pair for the spectral index")
+    analyze.add_argument("--ensemble-weights", nargs=3, type=float, default=(0.4, 0.3, 0.3), metavar=("ABS", "REL", "COS"))
+    analyze.add_argument("--aoi-mask", default=None, help="optional one-band raster mask; non-zero pixels are included")
     analyze.add_argument("--threshold-mode", choices=("otsu", "quantile", "fixed"), default="otsu")
     analyze.add_argument("--threshold", type=float, default=None)
     analyze.add_argument("--quantile", type=float, default=0.98)
@@ -37,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         bands = tuple(int(part.strip()) for part in args.bands.split(",") if part.strip()) or None
+        index_bands = tuple(int(part.strip()) for part in args.index_bands.split(",") if part.strip()) or None
+        if index_bands is not None and len(index_bands) != 2:
+            raise ValueError("--index-bands requires exactly two comma-separated band numbers")
         config = DetectionConfig(
             method=args.method,
             threshold_mode=args.threshold_mode,
@@ -45,8 +52,11 @@ def main(argv: list[str] | None = None) -> int:
             min_component_area=args.min_area,
             connectivity=args.connectivity,
             selected_bands=bands,
+            spectral_index=args.spectral_index,
+            index_bands=index_bands,
+            ensemble_weights=tuple(args.ensemble_weights),
         )
-        result = analyze_pair(args.before, args.after, args.output, config)
+        result = analyze_pair(args.before, args.after, args.output, config, args.aoi_mask)
     except (ValueError, FileNotFoundError, OSError) as exc:
         print(f"SCRANE: {exc}", file=sys.stderr)
         return 2

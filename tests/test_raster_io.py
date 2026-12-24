@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from PIL import Image
 from rasterio.transform import from_origin
-from scrane.raster_io import load_raster, validate_alignment, write_geotiff_mask
+from scrane.raster_io import load_raster, validate_alignment, validate_aoi_alignment, write_geotiff_mask
 from tests.conftest import write_geotiff
 
 def test_loads_grayscale_and_rgb_png(tmp_path):
@@ -64,3 +64,30 @@ def test_raster_pixel_limit_and_geotiff_mask(tmp_path, monkeypatch):
     import rasterio
     with rasterio.open(output) as ds:
         assert ds.dataset_mask()[0, 1] == 0
+
+    
+def test_aoi_alignment_accepts_matching_single_band_mask_and_rejects_shift(tmp_path):
+    from scrane.raster_io import validate_aoi_alignment
+    scene = load_raster(write_geotiff(tmp_path / "scene.tif", np.zeros((2, 5, 5), np.float32)))
+    mask = load_raster(write_geotiff(tmp_path / "mask.tif", np.ones((1, 5, 5), np.uint8), nodata=None))
+    validate_aoi_alignment(scene, mask)
+    shifted = load_raster(write_geotiff(
+        tmp_path / "shifted.tif", np.ones((1, 5, 5), np.uint8),
+        transform=from_origin(500010, 4500000, 10, 10), nodata=None,
+    ))
+    with pytest.raises(ValueError, match="geotransform"):
+        validate_aoi_alignment(scene, shifted)
+
+
+def test_raster_sample_and_band_limits_are_enforced(tmp_path, monkeypatch):
+    import scrane.raster_io as rio
+    path = tmp_path / "many-bands.npy"
+    np.save(path, np.ones((3, 10, 10), dtype=np.float32))
+    monkeypatch.setattr(rio, "MAX_RASTER_SAMPLES", 100)
+    with pytest.raises(ValueError, match="sample memory limit"):
+        load_raster(path)
+    monkeypatch.setattr(rio, "MAX_RASTER_SAMPLES", 1000)
+    monkeypatch.setattr(rio, "MAX_RASTER_BANDS", 2)
+    with pytest.raises(ValueError, match="band limit"):
+        load_raster(path)
+

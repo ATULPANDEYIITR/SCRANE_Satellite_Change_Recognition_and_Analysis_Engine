@@ -21,9 +21,10 @@ class RasterData:
 
 @dataclass(slots=True)
 class DetectionResult:
-    """Pixel scores, thresholded mask, labels, and the effective threshold."""
+    """Pixel scores, evidence percentile, thresholded mask, labels and threshold."""
 
     score: np.ndarray
+    evidence_percentile: np.ndarray
     mask: np.ndarray
     labels: np.ndarray
     threshold: float
