@@ -1,10 +1,7 @@
-"""
-SCRANE_Satellite_Change_Recognition_and_Analysis_Engine
-"""
+"""Backward-compatible launcher for the SCRANE Python command-line interface."""
 
-def main():
-    print("Project initialized successfully.")
+from scrane.cli import main
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
