@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from PIL import Image
 from rasterio.transform import from_origin
-from scrane.raster_io import load_raster, validate_alignment, validate_aoi_alignment, write_geotiff_mask
+from scrane.raster_io import load_raster, validate_alignment, write_geotiff_mask
 from tests.conftest import write_geotiff
 
 def test_loads_grayscale_and_rgb_png(tmp_path):
