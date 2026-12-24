@@ -1,8 +1,18 @@
 cmake_minimum_required(VERSION 3.20)
-
-project(SCRANE_Satellite_Change_Recognition_and_Analysis_Engine)
-
+project(SCRANE_Native LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(main main.cpp)
+add_library(scrane_core cpp/src/change_detector.cpp)
+target_include_directories(scrane_core PUBLIC cpp/include)
+target_compile_options(scrane_core PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic;-Wconversion>)
+add_executable(scrane-native main.cpp)
+target_link_libraries(scrane-native PRIVATE scrane_core)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(scrane-native-tests cpp/tests/test_change_detector.cpp)
+  target_link_libraries(scrane-native-tests PRIVATE scrane_core)
+  add_test(NAME native-change-detector COMMAND scrane-native-tests)
+endif()

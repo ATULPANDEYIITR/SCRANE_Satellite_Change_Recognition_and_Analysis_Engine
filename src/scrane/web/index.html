@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="SCRANE satellite imagery change recognition and analysis workbench.">
+  <title>SCRANE | Satellite Change Intelligence</title>
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="SCRANE home"><span class="brand-mark">S</span><span><strong>SCRANE</strong><small>SATELLITE CHANGE INTELLIGENCE</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span> LOCAL ANALYSIS WORKSPACE <span class="version">v1.0</span></div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="eyebrow"><span class="eyebrow-line"></span> GEOSPATIAL OPERATIONS / 01</div>
+        <h1>See what <span>changed.</span></h1>
+        <p class="hero-copy">Compare aligned satellite scenes. Reveal surface changes, quantify affected areas, and export geospatial evidence in one controlled workflow.</p>
+        <div class="hero-foot"><span>PIXEL-LEVEL ANALYSIS</span><i></i><span>REPRODUCIBLE OUTPUTS</span><i></i><span>LOCAL-FIRST PROCESSING</span></div>
+      </section>
+      <form id="analysis-form" class="workspace">
+        <section class="panel">
+          <div class="panel-head"><div><span class="section-index">01 / INPUTS</span><h2>Scene pair</h2></div><span class="panel-status">BEFORE / AFTER</span></div>
+          <div class="scene-grid">
+            <label class="upload-card" for="before-file"><span class="scene-label"><span class="scene-dot"></span> REFERENCE SCENE <b>A</b></span><span class="upload-icon">＋</span><strong id="before-name">Select earlier image</strong><span class="upload-hint">GeoTIFF · JP2 · PNG · JPEG · NPY</span><input id="before-file" name="before_file" type="file" accept=".tif,.tiff,.jp2,.img,.png,.jpg,.jpeg,.bmp,.npy,.npz" required></label>
+            <label class="upload-card" for="after-file"><span class="scene-label"><span class="scene-dot after"></span> COMPARISON SCENE <b>B</b></span><span class="upload-icon">＋</span><strong id="after-name">Select later image</strong><span class="upload-hint">Same grid, CRS and band order</span><input id="after-file" name="after_file" type="file" accept=".tif,.tiff,.jp2,.img,.png,.jpg,.jpeg,.bmp,.npy,.npz" required></label>
+          </div>
+          <p class="alignment-note"><span>!</span> Inputs must already be co-registered and share dimensions, CRS, and affine transform. SCRANE never silently resamples your data.</p>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div><span class="section-index">02 / METHOD</span><h2>Analysis controls</h2></div><span class="panel-status">DETERMINISTIC</span></div>
+          <div class="settings-grid">
+            <label class="field"><span>SPECTRAL METRIC</span><select name="method"><option value="absolute">Absolute RMSE</option><option value="relative">Relative difference</option><option value="cosine">Spectral angle</option></select></label>
+            <label class="field"><span>THRESHOLD STRATEGY</span><select name="threshold_mode" id="threshold-mode"><option value="otsu">Otsu automatic</option><option value="quantile">Top quantile</option><option value="fixed">Fixed value</option></select></label>
+            <label class="field hidden" id="threshold-wrap"><span>FIXED THRESHOLD</span><input name="threshold" type="number" min="0" step="any" placeholder="e.g. 12.5"></label>
+            <label class="field" id="quantile-wrap"><span>QUANTILE</span><input name="quantile" type="number" min="0.01" max="0.99" step="0.01" value="0.98"></label>
+            <label class="field"><span>MINIMUM REGION (PIXELS)</span><input name="min_component_area" type="number" min="1" step="1" value="4"></label>
+            <label class="field"><span>CONNECTIVITY</span><select name="connectivity"><option value="8">8-connected</option><option value="4">4-connected</option></select></label>
+            <label class="field wide"><span>SELECTED BANDS <em>OPTIONAL · ONE-BASED</em></span><input name="selected_bands" type="text" placeholder="All bands, or enter 1,2,3"></label>
+          </div>
+          <div class="run-row"><div class="privacy-note"><span class="lock">◇</span><span>Files are processed by this server<br><b>No third-party imagery service</b></span></div><button id="run-button" class="run-button" type="submit"><span>RUN CHANGE ANALYSIS</span><span>↗</span></button></div>
+          <p id="status" class="status" role="status" aria-live="polite">Select two scenes to configure your analysis.</p>
+        </section>
+      </form>
+      <section id="results" class="results hidden" aria-live="polite">
+        <div class="results-head"><div><span class="section-index">03 / OUTPUT</span><h2>Analysis results</h2></div><button id="download-report" class="secondary-button" type="button">DOWNLOAD REPORT ↗</button></div>
+        <div class="metric-grid">
+          <article class="metric"><span>CHANGED PIXELS</span><strong id="metric-pixels">—</strong><small>of valid pixels</small></article>
+          <article class="metric"><span>CHANGED AREA</span><strong id="metric-percent">—</strong><small>share of valid coverage</small></article>
+          <article class="metric"><span>DETECTED REGIONS</span><strong id="metric-regions">—</strong><small>connected components</small></article>
+          <article class="metric"><span>EFFECTIVE THRESHOLD</span><strong id="metric-threshold">—</strong><small id="metric-method">selected method</small></article>
+        </div>
+        <div class="preview-grid"><article class="preview-card"><div class="preview-title">CHANGE OVERLAY <span>CHANGES IN CORAL</span></div><img id="overlay-image" alt="Change overlay preview"></article><article class="preview-card"><div class="preview-title">BINARY CHANGE MASK <span>WHITE = CHANGE</span></div><img id="mask-image" alt="Binary change mask preview"></article></div>
+        <div class="regions-card"><div class="preview-title">LARGEST CHANGE REGIONS <span>AREA IN PIXELS</span></div><div class="table-scroll"><table><thead><tr><th>REGION</th><th>PIXEL AREA</th><th>CENTROID X</th><th>CENTROID Y</th></tr></thead><tbody id="regions-body"></tbody></table></div></div>
+        <p class="result-foot">Metric areas are provided only for projected CRSs with known linear units. Interpret change alongside acquisition conditions and registration quality.</p>
+      </section>
+      <footer><span>SCRANE · SATELLITE CHANGE RECOGNITION AND ANALYSIS ENGINE</span><span>TRACEABLE GEOSPATIAL ANALYSIS</span></footer>
+    </main>
+  </div>
+</body>
+</html>
