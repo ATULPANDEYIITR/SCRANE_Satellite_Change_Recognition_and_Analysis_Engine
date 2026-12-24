@@ -140,6 +140,19 @@ node --check src/scrane/web/app.js
 
 GitHub Actions runs Python tests on Python 3.10–3.13 and builds/tests the C++17 target on Ubuntu. Ruff runs on Python 3.12.
 
+## Native PGM reference executable
+
+The separate C++17 reference kernel accepts ASCII P2 and binary P5 grayscale PGM files, including 16-bit P5 samples. It compares absolute per-pixel intensity differences and writes a binary P5 mask.
+
+~~~bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/scrane-native demo-before.pgm demo-after.pgm change-mask.pgm 12
+ctest --test-dir build --output-on-failure
+~~~
+
+The optional threshold is an integer from zero through the image maximum value. The native input limit is 25 million pixels per image. This compact kernel is intentionally not a replacement for the Python multi-band geospatial engine.
+
 ## Docker deployment
 
 Requires Docker Engine and the Compose plugin.
