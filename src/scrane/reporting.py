@@ -19,7 +19,7 @@ def summarize_regions(labels: np.ndarray, pixel_area_m2: float | None = None) ->
         return []
     sizes = np.bincount(labels.ravel(), minlength=count + 1)
     objects = ndimage.find_objects(labels, max_label=count)
-    centers = ndimage.center_of_masc(np.ones(labels.shape, dtype=np.uint8), labels, range(1, count + 1))
+    centers = ndimage.center_of_mass(np.ones(labels.shape, dtype=np.uint8), labels, range(1, count + 1))
     regions: list[dict[str, Any]] = []
     for region_id, bounds in enumerate(objects, start=1):
         if bounds is None or sizes[region_id] == 0:
@@ -111,7 +111,7 @@ def make_report(
         metrics["changed_area_hectares"] = changed_pixels * pixel_area_m2 / 10_000
     return {
         "schema_version": "1.0",
-        "engine": {"name": "SCRANEM", "version": "1.0.0"},
+        "engine": {"name": "SCRANE", "version": "1.0.0"},
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "inputs": {"before": before_name, "after": after_name},
         "configuration": config,
