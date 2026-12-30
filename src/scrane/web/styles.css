@@ -115,3 +115,10 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12
 @media (max-width: 420px) {
   .aoi-field { grid-column: span 1; }
 }
+
+
+/* Radiometric audit table */
+.radiometry-card { margin-bottom: 14px; }
+.diagnostic-note { margin: 12px 0 0; color: #8da2b9; font-size: 10px; line-height: 1.6; }
+.radiometry-card table { min-width: 900px; }
+.radiometry-card td:first-child { color: var(--cyan); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
