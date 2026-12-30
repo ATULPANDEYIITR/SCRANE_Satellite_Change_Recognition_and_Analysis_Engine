@@ -41,14 +41,14 @@ These are index formulas, not sensor presets. SCRANE cannot infer a band wavelen
 - The AOI mask must match the scene dimensions, CRS and affine transform exactly.
 - Scene NoData and AOI masks are combined before threshold selection.
 - Region diagnostics include area, centroid, bounding box, boundary-pixel count, mean score, 95th-percentile score, maximum score and mean empirical evidence percentile.
+- Output includes change mask, source overlay, score map, evidence-rank map, JSON report, and georeferenced GeoTIFF/GeoJSON when metadata permits.
+- Physical area is calculated only for projected CRSs with known linear units.
 
 ### Radiometric shift audit
 
-Every run now records descriptive before/after statistics for each band over the combined valid-pixel mask (including the optional AOI). The report includes valid coverage, before/after means and standard deviations, signed mean and median deltas, mean absolute delta, and the 95th-percentile absolute delta. The workbench presents the same values in a horizontally scrollable audit table.
+Every run records descriptive before/after statistics for each band over the combined valid-pixel mask (including the optional AOI). The report includes valid coverage, before/after means and standard deviations, signed mean and median deltas, mean absolute delta, and the 95th-percentile absolute delta. The workbench presents the same values in a horizontally scrollable audit table. Statistics are computed from the stored pixel samples; SCRANE does not apply sensor-specific scale/offset calibration.
 
 These statistics are diagnostic context, not a pass/fail quality score. They do not prove radiometric calibration, atmospheric correction, sensor harmonization, or scientific comparability. Interpret them alongside acquisition metadata, co-registration, cloud/shadow screening, and sensor-specific processing.
-- Output includes change mask, source overlay, score map, evidence-rank map, JSON report, and georeferenced GeoTIFF/GeoJSON when metadata permits.
-- Physical area is calculated only for projected CRSs with known linear units.
 
 ## Input formats and alignment contract
 

@@ -21,7 +21,7 @@ SCRANE compares aligned Earth-observation rasters, quantifies pixel-level change
 - [x] Restrict diagnostics to pixels valid in both scenes and inside the optional AOI.
 - [x] Include the diagnostics in version 1.2 JSON reports and the browser workbench.
 - [x] Add focused numerical, masking, invalid-input, pipeline and API regression tests.
-- [ ] Confirm hosted CI for Python 3.10–3.13, Ruff, C++17 and browser JavaScript on the final PR head.
+- [x] Confirm hosted CI for Python 3.10–3.13, Ruff, C++17 and browser JavaScript on the feature head.
 
 ## Prioritized next milestones
 1. Scientific validity: sensor-specific band presets with provenance, cloud/QA mask adapters and calibration metadata.

@@ -57,12 +57,16 @@ Updated: 2026-12-30
 - Integrated diagnostics into pipeline-generated reports and advanced the engine/report schema to 1.2.0.
 - Added numerical and invalid-input tests in `tests/test_quality.py`, pipeline assertions, and an API response regression check.
 - Added a responsive radiometric audit table and valid-coverage summary to the browser workbench.
-- Hosted CI was initiated for PR #1; final results are pending as of this progress update.
+- GitHub Actions run 52675088191 completed successfully on source commit 1f10a1048f628edcc411521381d7b810f92d1ff3.
+- All six hosted jobs passed: Python 3.10, 3.11, 3.12, 3.13, native C++17 build/CTest, and browser JavaScript syntax.
+- Python 3.12 Ruff lint passed; pytest reported 66 passed and 91.03% coverage (80% required). One upstream Starlette/httpx TestClient deprecation warning remains non-blocking.
 - A local clone/test run was not possible because the execution environment could not resolve github.com. No local test result is claimed.
 
 ## Development commits
 - 165b3a4: feat: add per-band radiometric diagnostics to analysis reports
 - 056e938: feat: surface radiometric diagnostics in the analysis workbench
+- 066ddb1: docs: document SCRANE v1.2 radiometric audit workflow
+- 1f10a10: perf: bound memory use in radiometric diagnostics
 
 ## Active review boundary
 - Draft PR #1: https://github.com/ATULPANDEYIITR/SCRANE_Satellite_Change_Recognition_and_Analysis_Engine/pull/1

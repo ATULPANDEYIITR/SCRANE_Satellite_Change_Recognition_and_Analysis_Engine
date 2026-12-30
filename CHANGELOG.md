@@ -9,6 +9,7 @@ All notable project changes are recorded here.
 
 ### Changed
 - Report schema and engine version advanced to 1.2.0.
+- Radiometric diagnostics operate one band at a time to avoid widening complete scene arrays to float64.
 
 ## [1.1.0] - 2026-12-24
 ### Added
