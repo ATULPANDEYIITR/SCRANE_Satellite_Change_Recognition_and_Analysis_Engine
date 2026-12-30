@@ -33,6 +33,8 @@ def test_api_analyzes_uploaded_scenes():
     payload = response.json()
     assert payload["report"]["metrics"]["changed_pixels"] == 49
     assert payload["report"]["metrics"]["region_count"] == 1
+    assert payload["report"]["radiometric_diagnostics"]["valid_pixels"] == 576
+    assert payload["report"]["radiometric_diagnostics"]["bands"][0]["p95_absolute_delta"] > 0
     assert payload["images"]["overlay"].startswith("data:image/png;base64,")
 
 def test_api_rejects_unsupported_input_and_misalignment():

@@ -100,6 +100,35 @@ function renderResults(payload) {
     image.alt = key + " output preview";
   });
 
+  const diagnostics = report.radiometric_diagnostics || {};
+  const coverage = formatNumber(diagnostics.valid_coverage_percent, 2);
+  document.getElementById("radiometry-note").textContent =
+    "Valid coverage: " + formatNumber(diagnostics.valid_pixels, 0) + " / " +
+    formatNumber(diagnostics.total_pixels, 0) + " pixels (" + coverage +
+    "%). Descriptive only; this does not certify calibration or sensor comparability.";
+  const radiometryBody = document.getElementById("radiometry-body");
+  radiometryBody.replaceChildren();
+  (diagnostics.bands || []).forEach(function (band) {
+    const row = document.createElement("tr");
+    const values = [
+      "B" + band.band,
+      formatNumber(band.before_mean, 4),
+      formatNumber(band.after_mean, 4),
+      formatNumber(band.mean_delta, 4),
+      formatNumber(band.median_delta, 4),
+      formatNumber(band.mean_absolute_delta, 4),
+      formatNumber(band.p95_absolute_delta, 4),
+      formatNumber(band.before_std, 4),
+      formatNumber(band.after_std, 4)
+    ];
+    values.forEach(function (value) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    });
+    radiometryBody.append(row);
+  });
+
   const body = document.getElementById("regions-body");
   body.replaceChildren();
   (report.regions || []).slice(0, 50).forEach(function (region) {

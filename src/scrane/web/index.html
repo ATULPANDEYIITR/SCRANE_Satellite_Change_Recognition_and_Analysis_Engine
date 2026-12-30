@@ -70,6 +70,11 @@
           <article class="preview-card"><div class="preview-title">SCORE INTENSITY <span>RELATIVE SCORE SCALE</span></div><img id="score-image" alt="Change score intensity map"></article>
           <article class="preview-card"><div class="preview-title">EVIDENCE PERCENTILE <span>RANK, NOT PROBABILITY</span></div><img id="evidence-image" alt="Empirical change score percentile map"></article>
         </div>
+        <div class="regions-card radiometry-card">
+          <div class="preview-title">RADIOMETRIC SHIFT AUDIT <span>DESCRIPTIVE · VALID PIXELS ONLY</span></div>
+          <p class="diagnostic-note" id="radiometry-note">Per-band distribution statistics will appear here after analysis.</p>
+          <div class="table-scroll"><table><thead><tr><th>BAND</th><th>BEFORE MEAN</th><th>AFTER MEAN</th><th>MEAN DELTA</th><th>MEDIAN DELTA</th><th>MEAN |DELTA|</th><th>P95 |DELTA|</th><th>BEFORE SD</th><th>AFTER SD</th></tr></thead><tbody id="radiometry-body"></tbody></table></div>
+        </div>
         <div class="regions-card"><div class="preview-title">LARGEST CHANGE REGIONS <span>PER-REGION DIAGNOSTICS</span></div><div class="table-scroll"><table><thead><tr><th>REGION</th><th>PIXELS</th><th>CENTROID X</th><th>CENTROID Y</th><th>MEAN SCORE</th><th>P95 SCORE</th><th>MEAN RANK</th><th>BOUNDARY PX</th></tr></thead><tbody id="regions-body"></tbody></table></div></div>
         <p class="result-foot">Evidence percentiles are empirical ranks, not calibrated probabilities or confidence intervals. Robust median/MAD scoring treats the spatial majority as background, so broad real-world changes may be attenuated. Verify sensor-specific band mapping, co-registration, clouds, seasonality and acquisition conditions before interpretation.</p>
       </section>
