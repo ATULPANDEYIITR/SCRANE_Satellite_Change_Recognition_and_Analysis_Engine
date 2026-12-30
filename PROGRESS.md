@@ -1,6 +1,6 @@
 # SCRANE Progress
 
-Updated: 2026-12-24
+Updated: 2026-12-30
 
 ## Version 1.1 advanced development completed
 - Added six scoring methods: absolute RMSE, relative difference, cosine spectral angle, robust median/MAD, weighted ensemble and spectral-index change (NDVI, NDWI, MNDWI, NDBI).
@@ -49,3 +49,21 @@ Updated: 2026-12-24
 3. Accuracy assessment with labeled masks and precision/recall/F1/IoU.
 4. Windowed/chunked processing for larger raster stacks.
 5. Authenticated remote deployment only after an approved environment is available.
+
+
+## Version 1.2.0 development session
+- Added `src/scrane/quality.py` for per-band before/after means, standard deviations, signed mean/median shifts, mean absolute delta and P95 absolute delta.
+- Diagnostics use the combined scene-validity and AOI mask, and defensively exclude non-finite samples.
+- Integrated diagnostics into pipeline-generated reports and advanced the engine/report schema to 1.2.0.
+- Added numerical and invalid-input tests in `tests/test_quality.py`, pipeline assertions, and an API response regression check.
+- Added a responsive radiometric audit table and valid-coverage summary to the browser workbench.
+- Hosted CI was initiated for PR #1; final results are pending as of this progress update.
+- A local clone/test run was not possible because the execution environment could not resolve github.com. No local test result is claimed.
+
+## Development commits
+- 165b3a4: feat: add per-band radiometric diagnostics to analysis reports
+- 056e938: feat: surface radiometric diagnostics in the analysis workbench
+
+## Active review boundary
+- Draft PR #1: https://github.com/ATULPANDEYIITR/SCRANE_Satellite_Change_Recognition_and_Analysis_Engine/pull/1
+- Development branch: `feat/radiometric-diagnostics-v1-2`

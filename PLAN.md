@@ -16,6 +16,13 @@ SCRANE compares aligned Earth-observation rasters, quantifies pixel-level change
 - [x] Add/extend automated tests and update documentation.
 - [x] Confirm hosted CI across Python 3.10–3.13, C++17 and browser JavaScript.
 
+## Version 1.2 definition of done
+- [x] Add per-band before/after radiometric distribution diagnostics.
+- [x] Restrict diagnostics to pixels valid in both scenes and inside the optional AOI.
+- [x] Include the diagnostics in version 1.2 JSON reports and the browser workbench.
+- [x] Add focused numerical, masking, invalid-input, pipeline and API regression tests.
+- [ ] Confirm hosted CI for Python 3.10–3.13, Ruff, C++17 and browser JavaScript on the final PR head.
+
 ## Prioritized next milestones
 1. Scientific validity: sensor-specific band presets with provenance, cloud/QA mask adapters and calibration metadata.
 2. Temporal analysis: multi-date series, seasonal baselines, persistence and trend/change-point evidence.

@@ -1,7 +1,7 @@
 # SCRANE
 ### Satellite Change Recognition and Analysis Engine
 
-SCRANE compares two **already co-registered** Earth-observation rasters, quantifies spectral change, groups detections into regions, and exports geospatial evidence. Version 1.1 adds robust scoring, a weighted metric ensemble, spectral-index deltas, optional area-of-interest (AOI) masking, empirical evidence ranking, and richer region diagnostics.
+SCRANE compares two **already co-registered** Earth-observation rasters, quantifies spectral change, groups detections into regions, and exports geospatial evidence. Version 1.2 extends the v1.1 analytical workflow with per-band radiometric shift diagnostics in every analysis report and the browser workbench.
 
 SCRANE is an analytical screening tool, not a trained semantic classifier or a substitute for expert interpretation. Differences can be caused by genuine land-cover change, misregistration, seasonality, illumination, atmospheric effects, cloud/shadow, sensor calibration or processing differences.
 
@@ -41,6 +41,12 @@ These are index formulas, not sensor presets. SCRANE cannot infer a band wavelen
 - The AOI mask must match the scene dimensions, CRS and affine transform exactly.
 - Scene NoData and AOI masks are combined before threshold selection.
 - Region diagnostics include area, centroid, bounding box, boundary-pixel count, mean score, 95th-percentile score, maximum score and mean empirical evidence percentile.
+
+### Radiometric shift audit
+
+Every run now records descriptive before/after statistics for each band over the combined valid-pixel mask (including the optional AOI). The report includes valid coverage, before/after means and standard deviations, signed mean and median deltas, mean absolute delta, and the 95th-percentile absolute delta. The workbench presents the same values in a horizontally scrollable audit table.
+
+These statistics are diagnostic context, not a pass/fail quality score. They do not prove radiometric calibration, atmospheric correction, sensor harmonization, or scientific comparability. Interpret them alongside acquisition metadata, co-registration, cloud/shadow screening, and sensor-specific processing.
 - Output includes change mask, source overlay, score map, evidence-rank map, JSON report, and georeferenced GeoTIFF/GeoJSON when metadata permits.
 - Physical area is calculated only for projected CRSs with known linear units.
 
@@ -132,7 +138,7 @@ A pixel is initially marked changed when its score is strictly greater than the 
 - change_score.png: relative score-intensity visualization.
 - change_overlay.png: detected pixels highlighted on the reference scene preview.
 - change_evidence.png: empirical change-score percentile ranks (not probabilities).
-- report.json: engine version, inputs, config, counts, area, threshold, and region diagnostics.
+- report.json: engine version, inputs, config, counts, area, threshold, region diagnostics, and per-band radiometric diagnostics.
 - change_mask.tif: georeferenced change mask with an internal validity mask, when source metadata supports it.
 - change_regions.geojson: polygonized changes in the source CRS, when georeferencing is available.
 
@@ -160,6 +166,7 @@ src/scrane/
   raster_io.py       loading, NoData, resource and grid validation
   detection.py       six scoring methods, thresholds and evidence ranks
   reporting.py       region diagnostics, JSON and GeoJSON
+  quality.py         per-band radiometric distribution diagnostics
   visualization.py   masks, overlays, score/evidence maps
   pipeline.py        AOI-aware end-to-end orchestration
   cli.py             scrane command
