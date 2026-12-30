@@ -111,6 +111,7 @@ def make_report(
     regions: list[dict[str, Any]],
     pixel_area_m2: float | None,
     aoi_mask_name: str | None = None,
+    radiometric_diagnostics: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     changed_percent = (changed_pixels / valid_pixels * 100.0) if valid_pixels else 0.0
     metrics: dict[str, Any] = {
@@ -126,10 +127,11 @@ def make_report(
         metrics["changed_area_m2"] = changed_pixels * pixel_area_m2
         metrics["changed_area_hectares"] = changed_pixels * pixel_area_m2 / 10_000
     return {
-        "schema_version": "1.1",
-        "engine": {"name": "SCRANE", "version": "1.1.0"},
+        "schema_version": "1.2",
+        "engine": {"name": "SCRANE", "version": "1.2.0"},
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "inputs": {"before": before_name, "after": after_name, "aoi_mask": aoi_mask_name},
+        "radiometric_diagnostics": radiometric_diagnostics,
         "configuration": config,
         "metrics": metrics,
         "regions": regions,

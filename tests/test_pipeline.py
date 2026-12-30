@@ -18,6 +18,10 @@ def test_pipeline_writes_visual_and_geospatial_outputs(tmp_path):
     report = result["report"]
     assert report["metrics"]["changed_pixels"] == 25
     assert report["metrics"]["region_count"] == 1
+    assert report["schema_version"] == "1.2"
+    assert report["engine"]["version"] == "1.2.0"
+    assert report["radiometric_diagnostics"]["valid_pixels"] == 400
+    assert report["radiometric_diagnostics"]["bands"][0]["mean_delta"] == 1.875
     assert report["metrics"]["changed_area_m2"] == 2500
     assert {p.name for p in output_dir.iterdir()} == {"change_mask.png", "change_score.png", "change_overlay.png", "change_evidence.png", "report.json", "change_mask.tif", "change_regions.geojson"}
     with rasterio.open(output_dir / "change_mask.tif") as mask:

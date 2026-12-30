@@ -2,6 +2,14 @@
 
 All notable project changes are recorded here.
 
+## [1.2.0] - 2026-12-30
+### Added
+- Per-band radiometric shift diagnostics in analysis reports, including valid coverage, before/after means and standard deviations, signed deltas, mean absolute delta and 95th-percentile absolute delta.
+- Diagnostic statistics are computed only over the combined valid-pixel and AOI mask; they are descriptive and do not grade scientific suitability or calibrate sensor comparability.
+
+### Changed
+- Report schema and engine version advanced to 1.2.0.
+
 ## [1.1.0] - 2026-12-24
 ### Added
 - Median/MAD robust scoring to reduce sensitivity to global additive radiometric offsets.

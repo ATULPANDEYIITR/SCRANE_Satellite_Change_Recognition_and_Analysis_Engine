@@ -12,6 +12,7 @@ from .config import DetectionConfig
 from .detection import detect_changes
 from .raster_io import load_raster, validate_alignment, validate_aoi_alignment, write_geotiff_mask
 from .reporting import make_report, pixel_area_square_metres, summarize_regions, write_geojson, write_report
+from .quality import summarize_radiometric_diagnostics
 from .visualization import save_evidence_map, save_mask, save_overlay, save_score_map
 
 
@@ -40,6 +41,7 @@ def analyze_pair(
         aoi_name = aoi.source.name
     if not np.any(valid):
         raise ValueError("The input pair contains no pixels valid in both rasters")
+    radiometric_diagnostics = summarize_radiometric_diagnostics(before.data, after.data, valid)
     detection = detect_changes(before.data, after.data, valid, config)
     output = Path(output_dir)
     output.mkdir(parents=True, exist_ok=True)
@@ -66,6 +68,7 @@ def analyze_pair(
         regions=regions,
         pixel_area_m2=pixel_area,
         aoi_mask_name=aoi_name,
+        radiometric_diagnostics=radiometric_diagnostics,
     )
     write_report(report, report_path)
 
