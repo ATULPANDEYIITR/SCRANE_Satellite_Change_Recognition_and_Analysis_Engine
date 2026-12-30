@@ -48,3 +48,14 @@ def test_radiometric_diagnostics_exclude_non_finite_pixels():
 def test_radiometric_diagnostics_reject_invalid_inputs(before, after, mask, message):
     with pytest.raises(ValueError, match=message):
         summarize_radiometric_diagnostics(before, after, mask)
+
+
+def test_radiometric_diagnostics_handle_integer_inputs_without_signed_overflow():
+    before = np.full((1, 2, 2), 65535, dtype=np.uint16)
+    after = np.full((1, 2, 2), 65534, dtype=np.uint16)
+
+    result = summarize_radiometric_diagnostics(before, after, np.ones((2, 2), dtype=bool))
+
+    assert result["bands"][0]["mean_delta"] == -1.0
+    assert result["bands"][0]["mean_absolute_delta"] == 1.0
+    assert result["bands"][0]["p95_absolute_delta"] == 1.0
